@@ -1,0 +1,781 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Electronics Shop Billing Software</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#173b68;color:white;padding:18px;border-radius:12px;text-align:center;margin-bottom:14px}
+header h1{font-size:21px;margin:0 0 6px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
+button{border:0;border-radius:7px;padding:10px 13px;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+button:active{opacity:.8}
+.secondary{background:#475569}
+.success{background:#15803d}
+.danger{background:#dc2626}
+.card{background:white;padding:15px;border-radius:10px;margin-bottom:14px;box-shadow:0 2px 7px #0000000c}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;margin:5px 0 12px;font-size:15px;background:white}
+label{font-size:14px;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.hidden{display:none!important}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}
+th{background:#e2e8f0}
+.stat{background:#eff6ff;padding:13px;border-radius:8px;text-align:center}
+.stat strong{display:block;font-size:20px;margin-top:5px}
+.small{font-size:12px;color:#64748b}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.total-line{display:flex;justify-content:space-between;padding:5px 0}
+hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
+#invoice{background:white;padding:15px;border:1px dashed #94a3b8}
+.invoice-head{text-align:center}
+.scanner-box{background:#0f172a;padding:10px;border-radius:10px;margin:10px 0}
+.scanner-box video{width:100%;max-height:300px;object-fit:contain;background:#000;border-radius:7px}
+.scanner-status{color:white;font-size:13px;padding:8px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:15px}
+@media(max-width:450px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+@media print{
+ body{background:white;padding:0}
+ header,nav,.no-print,.page,footer{display:none!important}
+ #invoiceCard{display:block!important;box-shadow:none;padding:0}
+ #invoice{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h1 id="headerShopName">Electronics Shop</h1>
+ <div id="headerShopInfo">Smart Billing Software</div>
+</header>
+
+<nav class="no-print">
+ <button onclick="showPage('dashboard')">Dashboard</button>
+ <button onclick="showPage('products')">Products</button>
+ <button onclick="showPage('stock')">Add Stock</button>
+ <button onclick="showPage('billing')">Billing</button>
+ <button onclick="showPage('history')">History</button>
+ <button onclick="showPage('reports')">Reports</button>
+ <button onclick="showPage('settings')">Settings</button>
+ <button onclick="showPage('backup')">Backup</button>
+</nav>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page">
+ <div class="card">
+  <h2>Dashboard</h2>
+  <div class="grid">
+   <div class="stat">Total Products<strong id="dashProducts">0</strong></div>
+   <div class="stat">Total Stock<strong id="dashStock">0</strong></div>
+   <div class="stat">Today's Sales<strong id="dashSales">₹0</strong></div>
+   <div class="stat">Today's Bills<strong id="dashBills">0</strong></div>
+  </div>
+ </div>
+ <div class="card">
+  <button onclick="showPage('products')">Add Product</button>
+  <button onclick="showPage('billing')">New Bill</button>
+ </div>
+</section>
+
+<!-- PRODUCTS -->
+<section id="products" class="page hidden">
+ <div class="card">
+  <h2>Add New Product</h2>
+  <label>Product Name</label>
+  <input id="pName" placeholder="Samsung Smart TV">
+
+  <div class="grid">
+   <div><label>Brand</label><input id="pBrand" placeholder="Samsung"></div>
+   <div><label>Model</label><input id="pModel" placeholder="Model Number"></div>
+  </div>
+
+  <label>Tracking Type</label>
+  <select id="pTracking" onchange="updateTrackingInfo()">
+   <option value="quantity">Quantity Tracking</option>
+   <option value="individual">Individual Unit Tracking</option>
+  </select>
+  <p id="trackingInfo" class="small">একই পণ্যের মোট Stock রাখা হবে।</p>
+
+  <label>Company Serial Number (Optional)</label>
+  <input id="pSerial" placeholder="Company Serial Number">
+
+  <label>Barcode / Product Code</label>
+  <div class="row">
+   <div style="flex:1;min-width:160px">
+    <input id="pBarcode" placeholder="Barcode Number">
+   </div>
+   <button onclick="startScanner('product')">📷 Scan Barcode</button>
+  </div>
+
+  <div class="grid">
+   <div><label>Purchase Price (₹)</label><input id="pPurchase" type="number" min="0"></div>
+   <div><label>Selling Price (₹)</label><input id="pSelling" type="number" min="0"></div>
+   <div><label>Opening Stock</label><input id="pQty" type="number" min="1" value="1"></div>
+   <div>
+    <label>Warranty</label>
+    <select id="pWarranty">
+     <option value="0">No Warranty</option>
+     <option value="3">3 Months</option>
+     <option value="6">6 Months</option>
+     <option value="12">1 Year</option>
+     <option value="24">2 Years</option>
+     <option value="36">3 Years</option>
+     <option value="60">5 Years</option>
+    </select>
+   </div>
+  </div>
+  <button class="success" onclick="addProduct()">Save Product</button>
+  <button class="secondary" onclick="clearProductForm()">Clear</button>
+ </div>
+
+ <div class="card">
+  <h3>Barcode Scanner</h3>
+  <p class="small">Scan করলে Barcode Number Product-এর Barcode Box-এ বসবে।</p>
+  <div id="productScanner" class="scanner-box hidden">
+   <video id="productVideo" autoplay muted playsinline></video>
+   <div id="productScannerStatus" class="scanner-status">Camera starting...</div>
+   <button class="danger" onclick="stopScanner()">Stop Scanner</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Product Database</h3>
+  <input id="productSearch" placeholder="Search Product / ID / Serial / Barcode..." oninput="renderProducts()">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Product ID</th><th>Product</th><th>Barcode</th><th>Price</th><th>Stock</th><th>Type</th></tr></thead>
+    <tbody id="productTable"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- STOCK -->
+<section id="stock" class="page hidden">
+ <div class="card">
+  <h2>Add Stock</h2>
+  <label>Select Product</label>
+  <select id="stockProduct"></select>
+  <label>Additional Quantity</label>
+  <input id="stockQty" type="number" min="1" value="1">
+  <button onclick="addStock()">Update Stock</button>
+  <p class="small">Individual Tracking পণ্যের জন্য Products Page থেকে নতুন ইউনিট যোগ করবে।</p>
+ </div>
+</section>
+
+<!-- BILLING -->
+<section id="billing" class="page hidden">
+ <div class="card">
+  <h2>New Bill</h2>
+  <label>Customer Name</label>
+  <input id="customerName" placeholder="Customer Name">
+  <label>Customer Mobile</label>
+  <input id="customerMobile" type="tel" placeholder="Mobile Number">
+
+  <hr>
+  <h3>Add Product</h3>
+  <label>Select Product</label>
+  <select id="billProduct" onchange="updateBillProductInfo()"></select>
+  <div id="billProductInfo" class="small"></div>
+
+  <label>Scan Barcode for Billing</label>
+  <div class="row">
+   <div style="flex:1;min-width:150px">
+    <input id="billBarcode" placeholder="Scan or enter Barcode">
+   </div>
+   <button onclick="startScanner('billing')">📷 Scan Barcode</button>
+  </div>
+  <button class="secondary" onclick="findBillingBarcode()">Find Barcode</button>
+
+  <div id="billingScanner" class="scanner-box hidden">
+   <video id="billingVideo" autoplay muted playsinline></video>
+   <div id="billingScannerStatus" class="scanner-status">Camera starting...</div>
+   <button class="danger" onclick="stopScanner()">Stop Scanner</button>
+  </div>
+
+  <div class="grid">
+   <div><label>Quantity</label><input id="billQty" type="number" min="1" value="1"></div>
+   <div><label>Discount (₹)</label><input id="billDiscount" type="number" min="0" value="0"></div>
+  </div>
+  <button onclick="addToCart()">Add to Bill</button>
+ </div>
+
+ <div class="card">
+  <h3>Current Bill</h3>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
+    <tbody id="cartTable"></tbody>
+   </table>
+  </div>
+  <label>GST Rate</label>
+  <select id="gstRate" onchange="renderCart()">
+   <option value="0">0%</option>
+   <option value="5">5%</option>
+   <option value="12">12%</option>
+   <option value="18">18%</option>
+   <option value="28">28%</option>
+  </select>
+  <div class="total-line"><span>Subtotal</span><strong id="subtotal">₹0</strong></div>
+  <div class="total-line"><span>GST</span><strong id="gstAmount">₹0</strong></div>
+  <div class="total-line"><strong>Grand Total</strong><strong id="grandTotal">₹0</strong></div>
+  <button class="success" onclick="generateBill()">Generate Invoice</button>
+  <button class="danger" onclick="clearCart()">Clear Bill</button>
+ </div>
+</section>
+
+<!-- INVOICE -->
+<section id="invoiceCard" class="card hidden">
+ <div id="invoice">
+  <div class="invoice-head">
+   <h2 id="invoiceShopName">Electronics Shop</h2>
+   <div id="invoiceShopInfo"></div>
+   <h3>INVOICE / BILL</h3>
+  </div>
+  <hr>
+  <div id="invoiceDetails"></div>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+    <tbody id="invoiceItems"></tbody>
+   </table>
+  </div>
+  <div id="invoiceTotals"></div>
+  <hr>
+  <p style="text-align:center">Thank you for shopping with us!</p>
+ </div>
+ <div class="actions no-print">
+  <button onclick="window.print()">Print Invoice</button>
+  <button onclick="showPage('billing')">New Bill</button>
+ </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="page hidden">
+ <div class="card">
+  <h2>Invoice History</h2>
+  <input id="historySearch" placeholder="Search Invoice / Customer / Mobile..." oninput="renderHistory()">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Action</th></tr></thead>
+    <tbody id="historyTable"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="page hidden">
+ <div class="card">
+  <h2>Sales Report</h2>
+  <div class="grid">
+   <div class="stat">Today's Revenue<strong id="todayRevenue">₹0</strong></div>
+   <div class="stat">Today's Bills<strong id="todayBills">0</strong></div>
+   <div class="stat">Total Revenue<strong id="totalRevenue">₹0</strong></div>
+   <div class="stat">Total Bills<strong id="totalBills">0</strong></div>
+  </div>
+  <h3>Stock Report</h3>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Product</th><th>Stock</th><th>Purchase</th><th>Selling</th></tr></thead>
+    <tbody id="stockReport"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="page hidden">
+ <div class="card">
+  <h2>Shop Settings</h2>
+  <label>Shop Name</label><input id="shopName">
+  <label>Address</label><textarea id="shopAddress"></textarea>
+  <label>Phone</label><input id="shopPhone">
+  <label>GSTIN</label><input id="shopGST">
+  <button onclick="saveSettings()">Save Details</button>
+ </div>
+</section>
+
+<!-- BACKUP -->
+<section id="backup" class="page hidden">
+ <div class="card">
+  <h2>Backup & Restore</h2>
+  <p>নিয়মিত Backup রাখবে। Browser Data Clear হলে তথ্য হারিয়ে যেতে পারে।</p>
+  <button onclick="downloadBackup()">Download Backup</button>
+  <hr>
+  <label>Restore Backup File</label>
+  <input type="file" id="backupFile" accept=".json,application/json">
+  <button class="danger" onclick="restoreBackup()">Restore Data</button>
+ </div>
+</section>
+
+<footer>Electronics Shop Billing Software</footer>
+
+<script>
+"use strict";
+
+/* DATABASE */
+function loadData(key,fallback){
+ try{
+  const d=localStorage.getItem(key);
+  return d?JSON.parse(d):fallback;
+ }catch(e){return fallback;}
+}
+let products=loadData("shopProducts",[]);
+let salesHistory=loadData("salesHistory",[]);
+let shopDetails=loadData("shopDetails",{name:"Electronics Shop",address:"",phone:"",gst:""});
+let cart=[];
+let cameraStream=null;
+let scannerTimer=null;
+let scannerTarget=null;
+let scannerBusy=false;
+
+function saveData(){
+ localStorage.setItem("shopProducts",JSON.stringify(products));
+ localStorage.setItem("salesHistory",JSON.stringify(salesHistory));
+ localStorage.setItem("shopDetails",JSON.stringify(shopDetails));
+}
+function money(n){return "₹"+Number(n||0).toFixed(2)}
+function escapeHTML(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+/* PRODUCT ID */
+function makeID(prefix){
+ let max=0;
+ products.forEach(p=>{
+  const m=String(p.id||"").match(new RegExp("^"+prefix+"-(\\d+)$"));
+  if(m)max=Math.max(max,Number(m[1]));
+ });
+ return prefix+"-"+String(max+1).padStart(4,"0");
+}
+function getPrefix(name){
+ const t=name.toLowerCase();
+ if(t.includes("tv"))return "TV";
+ if(t.includes("mobile")||t.includes("phone"))return "MOB";
+ if(t.includes("laptop"))return "LAP";
+ if(t.includes("monitor"))return "MON";
+ if(t.includes("keyboard"))return "KEY";
+ if(t.includes("mouse"))return "MOU";
+ if(t.includes("charger"))return "CHR";
+ if(t.includes("speaker"))return "SPK";
+ return "PRD";
+}
+
+/* PAGE NAVIGATION */
+function showPage(id){
+ stopScanner();
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ document.getElementById("invoiceCard").classList.add("hidden");
+ document.getElementById(id).classList.remove("hidden");
+ if(id==="products")renderProducts();
+ if(id==="stock"||id==="billing")updateProductOptions();
+ if(id==="history")renderHistory();
+ if(id==="reports")showReports();
+ if(id==="dashboard")showDashboard();
+}
+
+/* TRACKING */
+function updateTrackingInfo(){
+ document.getElementById("trackingInfo").textContent=
+ document.getElementById("pTracking").value==="individual"
+ ?"প্রতিটি ইউনিটের জন্য আলাদা Product ID তৈরি হবে।"
+ :"একই পণ্যের মোট Stock Quantity রাখা হবে।";
+}
+function clearProductForm(){
+ ["pName","pBrand","pModel","pSerial","pBarcode","pPurchase","pSelling"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("pQty").value=1;
+ document.getElementById("pWarranty").value="0";
+ document.getElementById("pTracking").value="quantity";
+ updateTrackingInfo();
+}
+
+/* ADD PRODUCT */
+function addProduct(){
+ const name=document.getElementById("pName").value.trim();
+ const brand=document.getElementById("pBrand").value.trim();
+ const model=document.getElementById("pModel").value.trim();
+ const serial=document.getElementById("pSerial").value.trim();
+ const barcode=document.getElementById("pBarcode").value.trim();
+ const purchase=Number(document.getElementById("pPurchase").value);
+ const selling=Number(document.getElementById("pSelling").value);
+ const qty=Number(document.getElementById("pQty").value);
+ const warranty=Number(document.getElementById("pWarranty").value);
+ const tracking=document.getElementById("pTracking").value;
+
+ if(!name){alert("Product Name লিখুন");return;}
+ if(!Number.isFinite(purchase)||purchase<0||!Number.isFinite(selling)||selling<=0){
+  alert("সঠিক Purchase Price ও Selling Price লিখুন");return;
+ }
+ if(!Number.isInteger(qty)||qty<1){alert("সঠিক Stock Quantity লিখুন");return;}
+ if(serial&&products.some(p=>p.serial&&p.serial.toLowerCase()===serial.toLowerCase())){
+  alert("এই Company Serial Number আগে থেকেই আছে");return;
+ }
+ if(barcode&&products.some(p=>p.barcode&&p.barcode===barcode)){
+  alert("এই Barcode আগে থেকেই আছে");return;
+ }
+
+ const prefix=getPrefix(name);
+ const date=new Date().toISOString().slice(0,10);
+ if(tracking==="individual"){
+  if(qty>100){alert("একবারে সর্বোচ্চ 100টি ইউনিট যোগ করা যাবে");return;}
+  for(let i=0;i<qty;i++){
+   products.push({
+    id:makeID(prefix),name,brand,model,
+    serial:i===0?serial:"",
+    barcode:i===0?barcode:"",
+    purchase,selling,stock:1,warranty,
+    tracking:"individual",purchaseDate:date
+   });
+  }
+ }else{
+  products.push({
+   id:makeID(prefix),name,brand,model,serial,barcode,
+   purchase,selling,stock:qty,warranty,
+   tracking:"quantity",purchaseDate:date
+  });
+ }
+ saveData();clearProductForm();refreshAll();
+ alert("Product সফলভাবে Save হয়েছে");
+}
+
+/* PRODUCT LIST */
+function renderProducts(){
+ const q=(document.getElementById("productSearch")?.value||"").toLowerCase();
+ const list=products.filter(p=>
+  [p.id,p.name,p.brand,p.model,p.serial,p.barcode].some(v=>String(v||"").toLowerCase().includes(q))
+ );
+ document.getElementById("productTable").innerHTML=list.map(p=>`
+ <tr>
+ <td>${escapeHTML(p.id)}</td>
+ <td>${escapeHTML(p.name)}<br><span class="small">${escapeHTML(p.brand||"")} ${escapeHTML(p.model||"")}</span></td>
+ <td>${escapeHTML(p.barcode||"—")}</td>
+ <td>${money(p.selling)}</td>
+ <td>${p.stock}</td>
+ <td>${p.tracking==="individual"?"Individual":"Quantity"}</td>
+ </tr>`).join("")||'<tr><td colspan="6">No Products Found</td></tr>';
+}
+
+/* STOCK AND PRODUCT SELECT */
+function updateProductOptions(){
+ const list=products.filter(p=>Number(p.stock)>0);
+ const options=list.map(p=>
+ `<option value="${escapeHTML(p.id)}">${escapeHTML(p.id)} - ${escapeHTML(p.name)} (Stock: ${p.stock})</option>`
+ ).join("");
+ document.getElementById("stockProduct").innerHTML=options;
+ document.getElementById("billProduct").innerHTML=options;
+ updateBillProductInfo();
+}
+function addStock(){
+ const p=products.find(x=>x.id===document.getElementById("stockProduct").value);
+ const qty=Number(document.getElementById("stockQty").value);
+ if(!p){alert("Product নির্বাচন করুন");return;}
+ if(p.tracking==="individual"){alert("Individual Tracking-এর জন্য নতুন ইউনিট যোগ করুন।");return;}
+ if(!Number.isInteger(qty)||qty<1){alert("সঠিক Quantity লিখুন");return;}
+ p.stock+=qty;saveData();refreshAll();alert("Stock Updated");
+}
+function updateBillProductInfo(){
+ const p=products.find(x=>x.id===document.getElementById("billProduct").value);
+ document.getElementById("billProductInfo").textContent=p?
+ `ID: ${p.id} | Price: ${money(p.selling)} | Stock: ${p.stock} | Warranty: ${p.warranty} months`:"";
+}
+
+/* BARCODE SCANNER */
+async function startScanner(target){
+ stopScanner();
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  alert("Camera চালাতে HTTPS Website ব্যবহার করুন এবং Camera Permission Allow করুন।");
+  return;
+ }
+ if(!("BarcodeDetector" in window)){
+  alert("এই Browser-এ BarcodeDetector Support নেই। Chrome-এর Updated Version ব্যবহার করে দেখো অথবা Barcode Number হাতে লিখো।");
+  return;
+ }
+ if(!window.isSecureContext){
+  alert("Camera Scanner-এর জন্য HTTPS প্রয়োজন। GitHub Pages-এর HTTPS Link ব্যবহার করো।");
+  return;
+ }
+
+ scannerTarget=target;
+ scannerBusy=false;
+ const box=document.getElementById(target==="product"?"productScanner":"billingScanner");
+ const video=document.getElementById(target==="product"?"productVideo":"billingVideo");
+ const status=document.getElementById(target==="product"?"productScannerStatus":"billingScannerStatus");
+ box.classList.remove("hidden");
+ status.textContent="Camera চালু হচ্ছে...";
+
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"environment"}},
+   audio:false
+  });
+  video.srcObject=cameraStream;
+  await video.play();
+
+  const detector=new BarcodeDetector({
+   formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf","qr_code"]
+  });
+  status.textContent="Barcode Camera-র সামনে ধরুন...";
+  scanLoop(detector,video,status,target);
+ }catch(err){
+  stopScanner();
+  let message="Camera চালু করা যায়নি: "+err.message;
+  if(err.name==="NotAllowedError")message="Camera Permission Denied। Browser Settings থেকে Camera Allow করুন।";
+  if(err.name==="NotFoundError")message="Camera পাওয়া যায়নি।";
+  alert(message);
+ }
+}
+
+async function scanLoop(detector,video,status,target){
+ if(!cameraStream||scannerTarget!==target)return;
+ if(video.readyState>=2&&!scannerBusy){
+  try{
+   const codes=await detector.detect(video);
+   if(codes.length){
+    scannerBusy=true;
+    const value=codes[0].rawValue;
+    status.textContent="Barcode পাওয়া গেছে: "+value;
+    handleScannedBarcode(value,target);
+    stopScanner();
+    return;
+   }
+  }catch(e){}
+ }
+ if(cameraStream&&scannerTarget===target){
+  scannerTimer=setTimeout(()=>scanLoop(detector,video,status,target),250);
+ }
+}
+
+function stopScanner(){
+ if(scannerTimer){clearTimeout(scannerTimer);scannerTimer=null;}
+ if(cameraStream){
+  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+ }
+ ["productVideo","billingVideo"].forEach(id=>{
+  const v=document.getElementById(id);
+  if(v)v.srcObject=null;
+ });
+ ["productScanner","billingScanner"].forEach(id=>{
+  const box=document.getElementById(id);
+  if(box)box.classList.add("hidden");
+ });
+ scannerTarget=null;
+}
+
+function handleScannedBarcode(value,target){
+ if(target==="product"){
+  document.getElementById("pBarcode").value=value;
+  alert("Barcode Product Form-এ বসানো হয়েছে।");
+ }else{
+  document.getElementById("billBarcode").value=value;
+  findBillingBarcode();
+ }
+}
+
+function findBillingBarcode(){
+ const code=document.getElementById("billBarcode").value.trim();
+ if(!code){alert("Barcode Scan করুন অথবা লিখুন");return;}
+ const p=products.find(x=>x.barcode&&x.barcode.toLowerCase()===code.toLowerCase());
+ if(!p){alert("এই Barcode-এর Product Database-এ পাওয়া যায়নি। আগে Product যোগ করুন।");return;}
+ if(p.stock<1){alert("এই Product-এর Stock নেই");return;}
+ document.getElementById("billProduct").value=p.id;
+ document.getElementById("billQty").value=1;
+ updateBillProductInfo();
+ addToCart();
+ document.getElementById("billBarcode").value="";
+}
+
+/* BILLING */
+function addToCart(){
+ const id=document.getElementById("billProduct").value;
+ const p=products.find(x=>x.id===id);
+ const qty=Number(document.getElementById("billQty").value);
+ const discount=Number(document.getElementById("billDiscount").value);
+ if(!p){alert("Product নির্বাচন করুন");return;}
+ if(!Number.isInteger(qty)||qty<1){alert("সঠিক Quantity লিখুন");return;}
+ if(!Number.isFinite(discount)||discount<0){alert("সঠিক Discount লিখুন");return;}
+ if(p.tracking==="individual"&&qty!==1){alert("Individual Tracking-এ একবারে একটি ইউনিট যোগ করুন");return;}
+ const used=cart.filter(x=>x.id===id).reduce((s,x)=>s+x.qty,0);
+ if(used+qty>p.stock){alert("পর্যাপ্ত Stock নেই");return;}
+ cart.push({id,name:p.name,qty,price:p.selling,discount});
+ document.getElementById("billQty").value=1;
+ document.getElementById("billDiscount").value=0;
+ renderCart();
+}
+function calculateCart(){
+ const subtotal=cart.reduce((s,x)=>s+x.price*x.qty-x.discount,0);
+ const gstRate=Number(document.getElementById("gstRate").value);
+ const gst=subtotal*gstRate/100;
+ return {subtotal,gst,total:subtotal+gst,gstRate};
+}
+function renderCart(){
+ document.getElementById("cartTable").innerHTML=cart.map((x,i)=>`
+ <tr><td>${escapeHTML(x.name)}<br><span class="small">${escapeHTML(x.id)}</span></td>
+ <td>${x.qty}</td><td>${money(x.price)}</td>
+ <td>${money(x.price*x.qty-x.discount)}</td>
+ <td><button class="danger" onclick="removeCartItem(${i})">X</button></td></tr>`
+ ).join("")||'<tr><td colspan="5">No Items</td></tr>';
+ const t=calculateCart();
+ document.getElementById("subtotal").textContent=money(t.subtotal);
+ document.getElementById("gstAmount").textContent=money(t.gst);
+ document.getElementById("grandTotal").textContent=money(t.total);
+}
+function removeCartItem(i){cart.splice(i,1);renderCart();}
+function clearCart(){
+ if(confirm("Current Bill Clear করতে চাও?")){cart=[];renderCart();}
+}
+
+/* GENERATE INVOICE */
+function generateBill(){
+ if(!cart.length){alert("Bill-এ কোনো Product নেই");return;}
+ for(const x of cart){
+  const p=products.find(y=>y.id===x.id);
+  if(!p||p.stock<x.qty){alert("Stock পরিবর্তিত হয়েছে। আবার পরীক্ষা করুন।");return;}
+ }
+ const t=calculateCart(),now=new Date();
+ const invoiceNo="INV-"+now.getFullYear()+String(now.getMonth()+1).padStart(2,"0")+String(now.getDate()).padStart(2,"0")+"-"+String(Date.now()).slice(-6);
+ const sale={
+  invoiceNo,date:now.toISOString(),
+  customerName:document.getElementById("customerName").value.trim()||"Walk-in Customer",
+  customerMobile:document.getElementById("customerMobile").value.trim(),
+  items:cart.map(x=>({...x})),
+  subtotal:t.subtotal,gstRate:t.gstRate,gst:t.gst,total:t.total
+ };
+ cart.forEach(x=>products.find(p=>p.id===x.id).stock-=x.qty);
+ salesHistory.unshift(sale);
+ saveData();cart=[];renderCart();
+ document.getElementById("customerName").value="";
+ document.getElementById("customerMobile").value="";
+ refreshAll();renderInvoice(sale);
+ document.getElementById("invoiceCard").classList.remove("hidden");
+ document.getElementById("invoiceCard").scrollIntoView({behavior:"smooth"});
+}
+
+function renderInvoice(s){
+ document.getElementById("invoiceShopName").textContent=shopDetails.name;
+ document.getElementById("invoiceShopInfo").innerHTML=
+ `${escapeHTML(shopDetails.address)}<br>Phone: ${escapeHTML(shopDetails.phone)}<br>GSTIN: ${escapeHTML(shopDetails.gst)}`;
+ document.getElementById("invoiceDetails").innerHTML=`
+ <p><b>Invoice:</b> ${escapeHTML(s.invoiceNo)}<br>
+ <b>Date:</b> ${new Date(s.date).toLocaleString()}<br>
+ <b>Customer:</b> ${escapeHTML(s.customerName)}<br>
+ <b>Mobile:</b> ${escapeHTML(s.customerMobile||"—")}</p>`;
+ document.getElementById("invoiceItems").innerHTML=s.items.map(x=>`
+ <tr><td>${escapeHTML(x.name)}<br><span class="small">${escapeHTML(x.id)}</span></td>
+ <td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.price*x.qty-x.discount)}</td></tr>`).join("");
+ document.getElementById("invoiceTotals").innerHTML=`
+ <div class="total-line"><span>Subtotal</span><b>${money(s.subtotal)}</b></div>
+ <div class="total-line"><span>GST (${s.gstRate}%)</span><b>${money(s.gst)}</b></div>
+ <div class="total-line"><b>Grand Total</b><b>${money(s.total)}</b></div>`;
+}
+
+/* HISTORY */
+function renderHistory(){
+ const q=(document.getElementById("historySearch")?.value||"").toLowerCase();
+ const list=salesHistory.filter(s=>
+  [s.invoiceNo,s.customerName,s.customerMobile].some(v=>String(v||"").toLowerCase().includes(q))
+ );
+ document.getElementById("historyTable").innerHTML=list.map(s=>`
+ <tr><td>${escapeHTML(s.invoiceNo)}</td>
+ <td>${new Date(s.date).toLocaleDateString()}</td>
+ <td>${escapeHTML(s.customerName)}</td>
+ <td>${money(s.total)}</td>
+ <td><button onclick="viewInvoice('${escapeHTML(s.invoiceNo)}')">View</button></td></tr>`
+ ).join("")||'<tr><td colspan="5">No Invoices Found</td></tr>';
+}
+function viewInvoice(no){
+ const s=salesHistory.find(x=>x.invoiceNo===no);
+ if(!s)return;
+ renderInvoice(s);
+ document.getElementById("invoiceCard").classList.remove("hidden");
+ document.getElementById("invoiceCard").scrollIntoView({behavior:"smooth"});
+}
+
+/* REPORTS */
+function showReports(){
+ const today=new Date().toDateString();
+ const todays=salesHistory.filter(s=>new Date(s.date).toDateString()===today);
+ document.getElementById("todayRevenue").textContent=money(todays.reduce((a,s)=>a+s.total,0));
+ document.getElementById("todayBills").textContent=todays.length;
+ document.getElementById("totalRevenue").textContent=money(salesHistory.reduce((a,s)=>a+s.total,0));
+ document.getElementById("totalBills").textContent=salesHistory.length;
+ document.getElementById("stockReport").innerHTML=products.map(p=>`
+ <tr><td>${escapeHTML(p.name)} (${escapeHTML(p.id)})</td>
+ <td>${p.stock}</td><td>${money(p.purchase)}</td><td>${money(p.selling)}</td></tr>`
+ ).join("")||'<tr><td colspan="4">No Products</td></tr>';
+}
+function showDashboard(){
+ document.getElementById("dashProducts").textContent=products.length;
+ document.getElementById("dashStock").textContent=products.reduce((s,p)=>s+(Number(p.stock)||0),0);
+ const today=new Date().toDateString();
+ const list=salesHistory.filter(s=>new Date(s.date).toDateString()===today);
+ document.getElementById("dashSales").textContent=money(list.reduce((s,x)=>s+x.total,0));
+ document.getElementById("dashBills").textContent=list.length;
+}
+
+/* SETTINGS */
+function saveSettings(){
+ shopDetails={
+  name:document.getElementById("shopName").value.trim()||"Electronics Shop",
+  address:document.getElementById("shopAddress").value.trim(),
+  phone:document.getElementById("shopPhone").value.trim(),
+  gst:document.getElementById("shopGST").value.trim()
+ };
+ saveData();updateHeader();alert("Shop Details Saved");
+}
+function updateHeader(){
+ document.getElementById("headerShopName").textContent=shopDetails.name;
+ document.getElementById("headerShopInfo").textContent=[shopDetails.address,shopDetails.phone].filter(Boolean).join(" | ");
+ document.getElementById("shopName").value=shopDetails.name||"";
+ document.getElementById("shopAddress").value=shopDetails.address||"";
+ document.getElementById("shopPhone").value=shopDetails.phone||"";
+ document.getElementById("shopGST").value=shopDetails.gst||"";
+}
+
+/* BACKUP */
+function downloadBackup(){
+ const data={version:1,backupDate:new Date().toISOString(),products,salesHistory,shopDetails};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="electronics-shop-backup.json";a.click();
+ URL.revokeObjectURL(url);
+}
+function restoreBackup(){
+ const file=document.getElementById("backupFile").files[0];
+ if(!file){alert("Backup File নির্বাচন করুন");return;}
+ if(!confirm("বর্তমান Data Replace হবে। আগে Backup নিয়েছ তো?"))return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const d=JSON.parse(reader.result);
+   if(!Array.isArray(d.products)||!Array.isArray(d.salesHistory)||!d.shopDetails)throw Error("Invalid");
+   products=d.products;salesHistory=d.salesHistory;shopDetails=d.shopDetails;
+   saveData();refreshAll();alert("Backup Restore হয়েছে");
+  }catch(e){alert("Backup File সঠিক নয়");}
+ };
+ reader.readAsText(file);
+}
+
+/* INITIALIZE */
+function refreshAll(){
+ saveData();renderProducts();updateProductOptions();
+ showDashboard();showReports();renderHistory();updateHeader();
+}
+function initialize(){
+ updateHeader();updateTrackingInfo();refreshAll();renderCart();
+}
+initialize();
+</script>
+</body>
+</html>
+
